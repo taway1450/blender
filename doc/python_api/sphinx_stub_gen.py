@@ -1245,6 +1245,12 @@ CLASS_BASES: dict[tuple[str, str], list[tuple[str, str]]] = {
     ("mathutils", "Matrix"): [("Sequence[Sequence[float]]", "collections.abc")],
 }
 
+# C types that cannot be subclassed (no `Py_TPFLAGS_BASETYPE`), which the stubs mark `@final`.
+FINAL_CLASSES: set[tuple[str, str]] = {
+    # The Property declaration a `bpy.props` function returns: `class D(_PropertyDeferred)` raises `TypeError`.
+    ("bpy.props", "_PropertyDeferred"),
+}
+
 # The value a writable attribute of a math type takes: the math object or any sequence of its components,
 # which `pyrna_py_to_array` accepts as it does for any array property (`ob.location = (1, 1, 1)`).
 SETTER_VALUE_TYPES: dict[str, str] = {
@@ -1706,6 +1712,9 @@ def write_class(
             imports.add((loc, cls.metaclass))
         resolved.append("metaclass={:s}".format(cls.metaclass))
 
+    if (current_module, cls.name) in FINAL_CLASSES:
+        imports.add(("typing", "final"))
+        fw("@final\n")
     if resolved:
         fw("class {:s}({:s}):\n".format(cls.name, ", ".join(resolved)))
     else:

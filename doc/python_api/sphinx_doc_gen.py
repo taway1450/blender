@@ -1405,7 +1405,10 @@ def py_descr2sphinx(
         doc = undocumented_message(module_name, type_name, identifier)
 
     if type(descr) == GetSetDescriptorType:
-        directive = "attribute" if is_class else "data"
+        # A getset whose docstring says it is read-only has no setter (true of every such docstring in the C API),
+        # which `.. data::` records, as for a read-only RNA property.
+        is_readonly = "(read-only)" in doc or "(readonly)" in doc
+        directive = "attribute" if is_class and not is_readonly else "data"
         fw(ident + ".. {:s}:: {:s}\n\n".format(directive, identifier))
         # NOTE: `RST_NOINDEX_ATTR` currently not supported (as it's not used).
         write_indented_lines(ident + "   ", fw, doc, False)

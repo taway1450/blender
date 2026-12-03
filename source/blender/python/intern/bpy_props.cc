@@ -273,7 +273,7 @@ static PyObject *bpy_prop_deferred_call(BPy_PropDeferred * /*self*/,
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_prop_deferred_function_doc,
-    "The property registration function (e.g. :func:`bpy.props.IntProperty`).\n"
+    "The property registration function (read-only), e.g. :func:`bpy.props.IntProperty`.\n"
     "\n"
     ":type: Callable[..., :class:`_PropertyDeferred`]\n");
 /**
@@ -290,7 +290,7 @@ static PyObject *bpy_prop_deferred_function_get(BPy_PropDeferred *self, void * /
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_prop_deferred_keywords_doc,
-    "The keyword arguments passed to the property registration function.\n"
+    "The keyword arguments passed to the property registration function (read-only).\n"
     "\n"
     ":type: dict[str, Any]\n");
 
