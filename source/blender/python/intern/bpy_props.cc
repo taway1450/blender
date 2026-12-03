@@ -275,7 +275,7 @@ PyDoc_STRVAR(
     bpy_prop_deferred_function_doc,
     "The property registration function (e.g. :func:`bpy.props.IntProperty`).\n"
     "\n"
-    ":type: Callable\n");
+    ":type: Callable[..., :class:`_PropertyDeferred`]\n");
 /**
  * Expose the function in case scripts need to introspect this information
  * (not currently used by Blender itself).
@@ -5084,8 +5084,8 @@ PyDoc_STRVAR(
     /* Wrap. */
     BPy_EnumProperty_doc,
     ".. function:: EnumProperty("
-    "items, "
     "*, "
+    "items, "
     "name=\"\", "
     "description=\"\", "
     "translation_context=\"*\", "
@@ -5407,8 +5407,8 @@ PyDoc_STRVAR(
     /* Wrap. */
     BPy_PointerProperty_doc,
     ".. function:: PointerProperty("
-    "type, "
     "*, "
+    "type, "
     "name=\"\", "
     "description=\"\", "
     "translation_context=\"*\", "
@@ -5583,8 +5583,8 @@ PyDoc_STRVAR(
     /* Wrap. */
     BPy_CollectionProperty_doc,
     ".. function:: CollectionProperty("
-    "type, "
     "*, "
+    "type, "
     "name=\"\", "
     "description=\"\", "
     "translation_context=\"*\", "
