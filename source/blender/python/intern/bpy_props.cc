@@ -5731,7 +5731,7 @@ PyObject *BPy_CollectionProperty(PyObject *self, PyObject *args, PyObject *kw)
 PyDoc_STRVAR(
     /* Wrap. */
     BPy_RemoveProperty_doc,
-    ".. function:: RemoveProperty(cls, attr)\n"
+    ".. function:: RemoveProperty(cls, /, *, attr)\n"
     "\n"
     "   Removes a dynamically defined property.\n"
     "\n"
