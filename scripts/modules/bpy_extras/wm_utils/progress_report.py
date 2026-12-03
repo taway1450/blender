@@ -24,6 +24,8 @@ class ProgressReport:
 
     Leaving a sub-step automatically steps by one the parent level.
 
+    For example::
+
         with ProgressReport() as progress:  # Not giving a WindowManager here will default to console printing.
             progress.enter_substeps(10)
             for i in range(10):
@@ -36,6 +38,10 @@ class ProgressReport:
     __slots__ = ("wm", "running", "steps", "curr_step", "start_time")
 
     def __init__(self, wm=None):
+        """
+        :param wm: The window manager whose progress API reports, or None to print to the console only.
+        :type wm: :class:`bpy.types.WindowManager` | None
+        """
         self_wm = getattr(self, "wm", None)
         if self_wm:
             self.finalize()
@@ -66,12 +72,24 @@ class ProgressReport:
         self.start_time = [time.time()]
 
     def start(self):
+        """
+        Start reporting, as entering the context does.
+        """
         self.__enter__()
 
     def finalize(self):
+        """
+        Stop reporting, as leaving the context does.
+        """
         self.__exit__()
 
     def update(self, msg=""):
+        """
+        Report the progress.
+
+        :param msg: A message to print, none when empty.
+        :type msg: str
+        """
         steps = sum(s * cs for (s, cs) in zip(self.steps, self.curr_step))
         steps_percent = steps / self.steps[0] * 100.0
         tm = time.time()
@@ -91,6 +109,14 @@ class ProgressReport:
             print("Progress: {:6.2f}%\r".format(steps_percent,), end="")
 
     def enter_substeps(self, nbr, msg=""):
+        """
+        Enter a level of sub-steps.
+
+        :param nbr: The expected number of sub-steps.
+        :type nbr: int
+        :param msg: A message to print, none when empty.
+        :type msg: str
+        """
         if msg:
             self.update(msg)
         self.steps.append(self.steps[-1] / max(nbr, 1))
@@ -98,10 +124,24 @@ class ProgressReport:
         self.start_time.append(time.time())
 
     def step(self, msg="", nbr=1):
+        """
+        Step forward in the current level.
+
+        :param msg: A message to print, none when empty.
+        :type msg: str
+        :param nbr: The number of steps to take.
+        :type nbr: int
+        """
         self.curr_step[-1] += nbr
         self.update(msg)
 
     def leave_substeps(self, msg=""):
+        """
+        Leave the current level of sub-steps, which steps its parent level by one.
+
+        :param msg: A message to print, none when empty.
+        :type msg: str
+        """
         if (msg):
             self.update(msg)
         assert len(self.steps) > 1
@@ -121,6 +161,8 @@ class ProgressReportSubstep:
     This means it is especially useful to ensure a coherent behavior around code that could return/continue/break
     from many places, without having to bother to explicitly leave sub-step in each and every possible place!
 
+    For example::
+
         with ProgressReport() as progress:  # Not giving a WindowManager here will default to console printing.
             with ProgressReportSubstep(progress, 10, final_msg="Finished!") as subprogress1:
                 for i in range(10):
@@ -131,6 +173,16 @@ class ProgressReportSubstep:
     __slots__ = ("progress", "nbr", "msg", "final_msg", "level")
 
     def __init__(self, progress, nbr, msg="", final_msg=""):
+        """
+        :param progress: The progress report, or a sub-step of it to make a sub-step within.
+        :type progress: :class:`ProgressReport` | :class:`ProgressReportSubstep`
+        :param nbr: The expected number of sub-steps.
+        :type nbr: int
+        :param msg: A message to print when entering, none when empty.
+        :type msg: str
+        :param final_msg: A message to print when leaving, none when empty.
+        :type final_msg: str
+        """
         # Allows to generate a sub-progress context handler from another one.
         progress = getattr(progress, "progress", progress)
 
@@ -151,10 +203,32 @@ class ProgressReportSubstep:
         self.progress.leave_substeps(self.final_msg)
 
     def enter_substeps(self, nbr, msg=""):
+        """
+        Enter a level of sub-steps.
+
+        :param nbr: The expected number of sub-steps.
+        :type nbr: int
+        :param msg: A message to print, none when empty.
+        :type msg: str
+        """
         self.progress.enter_substeps(nbr, msg)
 
     def step(self, msg="", nbr=1):
+        """
+        Step forward in the current level.
+
+        :param msg: A message to print, none when empty.
+        :type msg: str
+        :param nbr: The number of steps to take.
+        :type nbr: int
+        """
         self.progress.step(msg, nbr)
 
     def leave_substeps(self, msg=""):
+        """
+        Leave the current level of sub-steps, which steps its parent level by one.
+
+        :param msg: A message to print, none when empty.
+        :type msg: str
+        """
         self.progress.leave_substeps(msg)

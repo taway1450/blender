@@ -167,7 +167,8 @@ class stub:
         def is_operator_properties(self) -> bool: ...
 
     class PyProperty(Protocol):
-        fset: Callable[..., object] | None
+        @property
+        def fset(self) -> Callable[..., object] | None: ...
 
     # Result of `_rna_info.BuildRNAInfo()`: (structs, funcs, ops, props).
     # Keys are `(parent_id, identifier)` tuples, see `_GetInfoRNA` in `_rna_info.py`.
@@ -731,13 +732,32 @@ def is_attr_private(module_name: str, attribute: str) -> bool:
     return False
 
 
-# Public attributes of a module with `__all__` that aren't in it, to document anyway
-# (only `__all__` is documented otherwise). Maps module name to the identifiers.
+# Public attributes of a module that aren't in its `__all__`, to document anyway
+# (only `__all__` is documented otherwise), and the sub-modules of a package that has no `__all__`
+# (which are only documented once imported). Maps module name to the identifiers.
 # NOTE: scripts use these (they have no private name), so they belong in the documented API.
 PUBLIC_ATTR_INCLUDE: dict[str, set[str]] = {
     "bpy.utils": {
         "is_path_builtin",
         "system_resource",
+    },
+    # Sub-modules, imported by `io_scene_fbx` and `bl_operators`.
+    "bpy_extras": {
+        "bmesh_utils",
+        "node_shader_utils",
+        "wm_utils",
+    },
+    # The base and the texture class of the exported wrapper.
+    "bpy_extras.node_shader_utils": {
+        "ShaderImageTextureWrapper",
+        "ShaderWrapper",
+    },
+    "bpy_extras.wm_utils": {
+        "progress_report",
+    },
+    # Imported by `parameter_editor`.
+    "freestyle.utils": {
+        "BoundedProperty",
     },
 }
 
@@ -1509,9 +1529,10 @@ def pymodule2sphinx(
 
     module_all = getattr(module, "__all__", None)
     module_dir = sorted(dir(module))
+    module_include = sorted(PUBLIC_ATTR_INCLUDE.get(module_name, set()) - set(module_all or ()))
 
     if module_all:
-        module_dir = [*module_all, *sorted(PUBLIC_ATTR_INCLUDE.get(module_name, set()) - set(module_all))]
+        module_dir = [*module_all, *module_include]
 
     # TODO: currently only used for classes.
     # Grouping support.
@@ -1553,9 +1574,9 @@ def pymodule2sphinx(
 
     # Write sub-modules.
     # We could also scan files but this ensures `__all__` is used correctly.
-    if module_all or module_all_extra:
+    if module_all or module_include or module_all_extra:
         submod_ls: list[tuple[str, object]] = []
-        for submod_name in (module_all or ()):
+        for submod_name in (*(module_all or ()), *module_include):
             submod = import_value_from_module(module_name, submod_name)
             if type(submod) == types.ModuleType:
                 submod_ls.append((submod_name, submod))
@@ -1661,6 +1682,11 @@ def pymodule2sphinx(
 
         value = getattr(module, attribute)
 
+        # A function behind a decorator that keeps it as `__wrapped__` (`functools.lru_cache`)
+        # is documented as the function: the wrapper takes the same arguments.
+        if type(value) != FunctionType and type(wrapped := inspect.unwrap(value)) == FunctionType:
+            value = wrapped
+
         module_dir_value_type.append((attribute, value, type(value)))
 
     # Sort by `str` of each type this way lists, functions etc are grouped.
@@ -1699,6 +1725,9 @@ def pymodule2sphinx(
                 pyvalues_type_str(value.keys(), module_name),
                 pyvalues_type_str(value.values(), module_name),
             ))
+        elif isinstance(value, bpy.props._PropertyDeferred):
+            # A Property declaration that add-ons use as an annotation (`bpy_extras.io_utils.path_reference_mode`).
+            pyprop_deferred2sphinx("", fw, attribute, value, is_module_data=True)
         else:
             BPY_LOGGER.debug("\tnot documenting %s.%s of %r type", module_name, attribute, value_type.__name__)
             continue
@@ -2252,6 +2281,11 @@ def write_dunder_methods(fw: WriteFn, class_value: type, module_name: str, type_
             fw("\n")
 
 
+def is_namedtuple_class(value: type) -> bool:
+    """Whether ``value`` is a class that ``collections.namedtuple`` made (not one deriving from it)."""
+    return tuple in value.__bases__ and isinstance(value.__dict__.get("_fields"), tuple)
+
+
 def pyclass_bases_str(value: type, module_name: str) -> str:
     """
     The bases of a class for its ``.. class::`` directive, e.g. ``(UnaryFunction1DDouble)``,
@@ -2263,6 +2297,10 @@ def pyclass_bases_str(value: type, module_name: str) -> str:
     for base in value.__bases__:
         if base is object:
             continue
+        if is_namedtuple_class(base):
+            # The class `collections.namedtuple` makes is left out: the subclass documents its fields.
+            bases.append("tuple")
+            continue
         base_module = base.__module__
         if base_module in {"builtins", module_name}:
             bases.append(base.__name__)
@@ -2271,18 +2309,21 @@ def pyclass_bases_str(value: type, module_name: str) -> str:
     return "({:s})".format(", ".join(bases)) if bases else ""
 
 
-def pyinit2sphinx(ident: str, fw: WriteFn, py_init: Callable[..., object]) -> None:
+def pyinit2sphinx(ident: str, fw: WriteFn, py_init: Callable[..., object], *, new_type: str | None = None) -> None:
     """
     The constructor of a pure Python class. Parameters its docstring doesn't document
     get their annotation as the type (``Any`` without one).
+    With ``new_type``, ``py_init`` is the class's ``__new__``, which returns an instance of it.
     """
     sig = inspect.signature(py_init)
-    params = list(sig.parameters.values())[1:]  # Without `self`.
+    params = list(sig.parameters.values())[1:]  # Without `self` (`cls` for `__new__`).
     sig_plain = sig.replace(
         parameters=[param.replace(annotation=inspect.Parameter.empty) for param in params],
         return_annotation=inspect.Signature.empty,
     )
-    fw(ident + ".. method:: __init__{:s}\n\n".format(str(sig_plain)))
+    fw(ident + ".. method:: {:s}{:s}\n\n".format("__init__" if new_type is None else "__new__", str(sig_plain)))
+    if new_type is not None:
+        fw(ident + "   :rtype: :class:`{:s}`\n".format(new_type))
     doc = py_init.__doc__ or ""
     if doc:
         write_indented_lines(ident + "   ", fw, doc)
@@ -2331,6 +2372,9 @@ def pyclass2sphinx(
     py_init = value.__dict__.get("__init__")
     if type(py_init) == FunctionType and ".. method:: __init__" not in (value.__doc__ or ""):
         pyinit2sphinx("   ", fw, py_init)
+    # A class that only overrides `__new__` (a subclass of a named tuple, whose base `__new__` takes the fields).
+    elif py_init is None and type(py_new := value.__dict__.get("__new__")) == StaticMethodType:
+        pyinit2sphinx("   ", fw, py_new.__func__, new_type=type_name)
 
     # The fields of a dataclass, which are instance attributes (not in the class `__dict__`).
     if dataclasses.is_dataclass(value):
@@ -2357,6 +2401,15 @@ def pyclass2sphinx(
     for key, descr in descr_items:
         if type(descr) == GetSetDescriptorType:
             py_descr2sphinx("   ", fw, descr, module_name, type_name, key, is_class=True)
+
+    # Needed for pure Python classes: a `property`, whose docstring (its getter's) gives its `:type:`,
+    # or its `:rtype:` when the getter is a method of its own (`node_image = property(node_image_get)`).
+    for key, descr in descr_items:
+        if type(descr) == property:
+            doc = descr.__doc__ or undocumented_message(module_name, type_name, key)
+            if ":type:" not in doc:
+                doc = doc.replace(":rtype:", ":type:")
+            pyprop2sphinx("   ", fw, key, property(descr.fget, descr.fset, doc=doc))
 
     # Needed for pure Python classes.
     for key, descr in descr_items:
@@ -2465,12 +2518,20 @@ def pyprop_deferred_value_repr(value: object) -> str | None:
     return None
 
 
-def pyprop_deferred2sphinx(ident: str, fw: WriteFn, identifier: str, prop: object) -> None:
+def pyprop_deferred2sphinx(
+        ident: str,
+        fw: WriteFn,
+        identifier: str,
+        prop: object,
+        *,
+        is_module_data: bool = False,
+) -> None:
     """
-    Write a property declared as a class annotation (a ``bpy.props._PropertyDeferred``).
+    Write a property declared as a class annotation (a ``bpy.props._PropertyDeferred``),
+    or with ``is_module_data``, a module's declaration that add-ons use as an annotation.
 
-    ``:type:`` is the type of the value on an instance, ``:declaration:`` the ``bpy.props`` call,
-    without the arguments that aren't literals (callbacks such as ``update``).
+    ``:type:`` is the type of the value on an instance (for a module's declaration, the declaration's own type),
+    ``:declaration:`` the ``bpy.props`` call, without the arguments that aren't literals (callbacks such as ``update``).
     """
     function_name = prop.function.__name__
     keywords = prop.keywords
@@ -2479,12 +2540,15 @@ def pyprop_deferred2sphinx(ident: str, fw: WriteFn, identifier: str, prop: objec
         # Registration adds the annotation's name as `attr`, it isn't part of the declaration.
         if key != "attr" and (value_repr := pyprop_deferred_value_repr(value)) is not None
     }
-    fw(ident + ".. attribute:: {:s}\n\n".format(identifier))
+    fw(ident + ".. {:s}:: {:s}\n\n".format("data" if is_module_data else "attribute", identifier))
     description = keywords.get("description")
     if isinstance(description, str) and description:
         write_indented_lines(ident + "   ", fw, description, False)
         fw("\n")
-    prop_type = pyprop_deferred_type(function_name, keywords)
+    if is_module_data:
+        prop_type = ":class:`bpy.props._PropertyDeferred`"
+    else:
+        prop_type = pyprop_deferred_type(function_name, keywords)
     if prop_type is not None:
         fw(ident + "   :type: {:s}\n".format(prop_type))
     fw(ident + "   :declaration: ``{:s}({:s})``\n\n".format(

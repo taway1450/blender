@@ -112,6 +112,8 @@ class DataInfo:
     """A module-level data/constant extracted from RST."""
     name: str
     type_str: str | None = None
+    # The `bpy.props` call of a Property declaration that add-ons use as an annotation (`:declaration:`).
+    declaration: str | None = None
 
 
 class TypeRefError(NamedTuple):
@@ -639,7 +641,7 @@ def extract_data(node: ApiNode) -> DataInfo:
     name = node["argument"].strip()
     fields = node_fields(node)
     type_str = fields.get("type")
-    return DataInfo(name=name, type_str=type_str)
+    return DataInfo(name=name, type_str=type_str, declaration=fields.get("declaration"))
 
 
 def extract_default_root_names(params: str) -> set[str]:
@@ -811,6 +813,7 @@ STDLIB_TYPE_MODULES: dict[str, str] = {
     "MutableSequence": "collections.abc",
     "Sequence": "collections.abc",
 
+    "EllipsisType": "types",
     "MappingProxyType": "types",
     "ModuleType": "types",
 }
@@ -1281,7 +1284,35 @@ def attribute_setter_type(type_ann: str) -> str | None:
     if (match := BPY_PROP_ARRAY_RE.fullmatch(type_ann)) is not None:
         elem_type = match.group(1)
         return "Sequence[{:s}]".format(attribute_setter_type(elem_type) or elem_type)
+    # A union takes what any of its members takes (`Vector | bpy_prop_array[float]` takes `Sequence[float]`).
+    if len(members := union_members(type_ann)) > 1:
+        setter_types = [attribute_setter_type(member) or member for member in members]
+        if setter_types != members:
+            return " | ".join(dict.fromkeys(
+                setter_member for setter_type in setter_types for setter_member in union_members(setter_type)
+            ))
     return None
+
+
+def union_members(type_ann: str) -> list[str]:
+    """The members of the union ``type_ann`` (``['Vector', 'None']`` for ``Vector | None``), or itself alone."""
+    try:
+        expr = ast.parse(type_ann, mode="eval").body
+    except SyntaxError:
+        return [type_ann]
+    members: list[ast.expr] = []
+
+    def collect(node: ast.expr) -> None:
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+            collect(node.left)
+            collect(node.right)
+        else:
+            members.append(node)
+
+    collect(expr)
+    if len(members) == 1:
+        return [type_ann]
+    return [ast.unparse(member) for member in members]
 
 # `__getitem__` element types for C-extension classes implementing the sequence
 # protocol whose doc tree alone cannot drive the overloads (mathutils types are
@@ -1508,6 +1539,11 @@ def render_stub(
         loc = class_locations.module_of(name, current_module)
         if loc and loc != current_module:
             imports.add((loc, name))
+
+    # A module's Property declaration is a call, evaluated at runtime (`write_data` imports its function).
+    for data in module.data:
+        if data.declaration:
+            runtime_default_names.add(declaration_function(data.declaration))
 
     bare_stdlib_imports = sorted(
         name for mod, name in imports
@@ -1981,8 +2017,10 @@ def write_method(
         if not params_startswith(inner, "cls"):
             inner = "cls, " + inner if inner else "cls"
     else:
-        if not params_startswith(inner, "self"):
-            inner = "self, " + inner if inner else "self"
+        # `__new__` is a static method that takes the class first, without a decorator.
+        first = "cls" if name == "__new__" else "self"
+        if not params_startswith(inner, first):
+            inner = first + ", " + inner if inner else first
         # Protocol methods take positional-only parameters, as CPython's slots do,
         # and so do the overridable methods C calls positionally.
         if (
@@ -2060,7 +2098,7 @@ def write_attribute(
         # A property declared as a class annotation: tools that don't know `bpy.props`
         # read the value type, the others the declaration.
         imports.add(("typing", "Annotated"))
-        imports.add(("bpy.props", attr.declaration.split("(", 1)[0]))
+        imports.add(("bpy.props", declaration_function(attr.declaration)))
         type_ann = "Annotated[{:s}, {:s}]".format(type_ann, attr.declaration)
     # Initialize with `= ...` so the name is a real class attribute. Without it,
     # `from __future__ import annotations` turns `name: type` into a string-only entry in `__annotations__`,
@@ -2095,6 +2133,11 @@ def write_function(
     fw("def {:s}({:s}) -> {:s}: ...\n".format(func.name, inner, ret_type))
 
 
+def declaration_function(declaration: str) -> str:
+    """The ``bpy.props`` function a ``:declaration:`` calls: ``EnumProperty`` for ``EnumProperty(name='Mode')``."""
+    return declaration.split("(", 1)[0]
+
+
 def write_data(
     fw: Callable[[str], None],
     data: DataInfo,
@@ -2103,6 +2146,12 @@ def write_data(
     class_locations: ClassLocations,
 ) -> None:
     """Write a module-level data declaration."""
+    if data.declaration:
+        # Assigned rather than annotated, so that the value is the declaration itself:
+        # `path_mode: path_reference_mode` in an add-on reads the property it declares.
+        imports.add(("bpy.props", declaration_function(data.declaration)))
+        fw("{:s} = {:s}\n".format(data.name, data.declaration))
+        return
     if data.type_str:
         type_ann = convert_rst_type(data.type_str, imports, current_module, class_locations)
     else:

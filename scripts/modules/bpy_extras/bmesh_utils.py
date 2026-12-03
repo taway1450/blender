@@ -21,11 +21,11 @@ def bmesh_linked_uv_islands(bm, uv_layer):
     For meshes use :class:`bpy.types.Mesh.mesh_linked_uv_islands` instead.
 
     :param bm: the bmesh used to group with.
-    :type bmesh: :class:`BMesh`
+    :type bm: :class:`bmesh.types.BMesh`
     :param uv_layer: the UV layer to source UVs from.
-    :type bmesh: :class:`BMLayerItem`
-    :return: list of lists containing polygon indices
-    :rtype: list[list[int]]
+    :type uv_layer: :class:`bmesh.types.BMLayerItem`
+    :return: list of lists containing the faces of each island
+    :rtype: list[list[:class:`bmesh.types.BMFace`]]
     """
 
     result = []

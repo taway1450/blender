@@ -69,12 +69,49 @@ from typing import cast
 # A named tuple primitive used for storing data that has an upper and
 # lower bound (e.g., thickness, range and certain other values)
 class BoundedProperty(namedtuple("BoundedProperty", ["min", "max", "delta"])):
+    """
+    A value with a lower and an upper bound, a tuple of ``(min, max, delta)``.
+
+    .. data:: min
+
+       The lower bound.
+
+       :type: float
+
+    .. data:: max
+
+       The upper bound.
+
+       :type: float
+
+    .. data:: delta
+
+       The distance between the bounds.
+
+       :type: float
+    """
+
     def __new__(cls, minimum, maximum, delta=None):
+        """
+        :param minimum: The lower bound.
+        :type minimum: float
+        :param maximum: The upper bound.
+        :type maximum: float
+        :param delta: The distance between the bounds, ``abs(maximum - minimum)`` when None.
+        :type delta: float | None
+        """
         if delta is None:
             delta = abs(maximum - minimum)
         return super().__new__(cls, minimum, maximum, delta)
 
     def interpolate(self, val):
+        """
+        Where a value lies between the bounds, from 0 at :attr:`min` to 1 at :attr:`max`, clamped to that range.
+
+        :param val: The value.
+        :type val: float
+        :rtype: float
+        """
         result = (self.max - val) / self.delta
         return 1.0 - bound(0, result, 1)
 
@@ -245,8 +282,13 @@ def curvature_from_stroke_vertex(svert):
 def phase_to_direction(length):
     """
     Returns a list of tuples each containing:
+
     - the phase
     - a Vector with the values of the cosine and sine of 2pi * phase  (the direction)
+
+    :param length: The number of phases, evenly spaced from 0 to 1.
+    :type length: int
+    :rtype: list[tuple[float, :class:`mathutils.Vector`]]
     """
     results = list()
     for i in range(length):

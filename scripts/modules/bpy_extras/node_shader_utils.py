@@ -58,6 +58,24 @@ def node_input_value_get(node, input, default_value=None):
 class ShaderWrapper:
     """
     Base class with minimal common ground for all types of shader interfaces we may want/need to implement.
+
+    .. attribute:: is_readonly
+
+       Whether the wrapper only reads the material, creating no nodes.
+
+       :type: bool
+
+    .. attribute:: material
+
+       The wrapped material.
+
+       :type: :class:`bpy.types.Material`
+
+    .. attribute:: node_out
+
+       The Material Output node, None when there is none and the wrapper is read-only.
+
+       :type: :class:`bpy.types.ShaderNodeOutputMaterial` | None
     """
 
     # The two mandatory nodes any children class should support.
@@ -103,17 +121,31 @@ class ShaderWrapper:
         return loc
 
     def __init__(self, material, is_readonly=True):
+        """
+        :param material: The material to wrap, which uses nodes.
+        :type material: :class:`bpy.types.Material`
+        :param is_readonly: Only read the material, creating no nodes.
+        :type is_readonly: bool
+        """
         self.is_readonly = is_readonly
         self.material = material
         self.update()
 
     def update(self):  # Should be re-implemented by children classes...
+        """
+        Find the nodes of the material again.
+        """
         for node in self.NODES_LIST:
             setattr(self, node, None)
         self._textures = {}
         self._grid_locations = set()
 
     def node_texcoords_get(self):
+        """
+        The Texture Coordinate node of the material, created when missing unless the wrapper is read-only.
+
+        :rtype: :class:`bpy.types.ShaderNodeTexCoord` | None
+        """
         if self._node_texcoords is ...:
             # Running only once, trying to find a valid texcoords node.
             for n in self.material.node_tree.nodes:
@@ -142,6 +174,12 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     Hard coded shader setup, based in Principled BSDF.
     Should cover most common cases on import, and gives a basic nodal shaders support for export.
     Supports basic: diffuse/spec/reflect/transparency/normal, with texturing.
+
+    .. attribute:: node_principled_bsdf
+
+       The Principled BSDF node, None when there is none and the wrapper is read-only.
+
+       :type: :class:`bpy.types.ShaderNodeBsdfPrincipled` | None
     """
     NODES_LIST = (
         "node_out",
@@ -160,9 +198,19 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     NODES_LIST = ShaderWrapper.NODES_LIST + NODES_LIST
 
     def __init__(self, material, is_readonly=True):
+        """
+        :param material: The material to wrap, which uses nodes.
+        :type material: :class:`bpy.types.Material`
+        :param is_readonly: Only read the material, creating no nodes.
+        :type is_readonly: bool
+        """
         super(PrincipledBSDFWrapper, self).__init__(material, is_readonly)
 
     def update(self):
+        """
+        Find the nodes of the material again, creating the Material Output and Principled BSDF nodes when missing
+        unless the wrapper is read-only.
+        """
         super(PrincipledBSDFWrapper, self).update()
 
         tree = self.material.node_tree
@@ -219,6 +267,11 @@ class PrincipledBSDFWrapper(ShaderWrapper):
         self._node_texcoords = ...
 
     def node_normalmap_get(self):
+        """
+        The Normal Map node linked to the "Normal" input of the Principled BSDF node, created when missing unless the wrapper is read-only.
+
+        :rtype: :class:`bpy.types.ShaderNodeNormalMap` | None
+        """
         if self.node_principled_bsdf is None:
             return None
         node_principled = self.node_principled_bsdf
@@ -250,12 +303,23 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     # Base Color.
 
     def base_color_get(self):
+        """
+        The "Base Color" input of the Principled BSDF node without alpha, or the material's diffuse color (with alpha) without one.
+
+        :rtype: :class:`mathutils.Color` | :class:`bpy_prop_array`\\ [float]
+        """
         if self.node_principled_bsdf is None:
             return self.material.diffuse_color
         return rgba_to_rgb(self.node_principled_bsdf.inputs["Base Color"].default_value)
 
     @_set_check
     def base_color_set(self, color):
+        """
+        Set the color of the Principled BSDF node and the material's diffuse color.
+
+        :param color: The new color, without alpha.
+        :type color: Sequence[float]
+        """
         color = values_clamp(color, 0.0, 1.0)
         color = rgb_to_rgba(color)
         self.material.diffuse_color = color
@@ -265,6 +329,11 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     base_color = property(base_color_get, base_color_set)
 
     def base_color_texture_get(self):
+        """
+        The image texture linked to the "Base Color" input of the Principled BSDF node, None without the node.
+
+        :rtype: :class:`ShaderImageTextureWrapper` | None
+        """
         if self.node_principled_bsdf is None:
             return None
         return ShaderImageTextureWrapper(
@@ -279,12 +348,21 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     # Specular.
 
     def specular_get(self):
+        """
+        The "Specular IOR Level" input of the Principled BSDF node (the material's specular intensity without one).
+
+        :rtype: float
+        """
         if self.node_principled_bsdf is None:
             return self.material.specular_intensity
         return self.node_principled_bsdf.inputs["Specular IOR Level"].default_value
 
     @_set_check
     def specular_set(self, value):
+        """
+        :param value: The new value.
+        :type value: float
+        """
         value = values_clamp(value, 0.0, 1.0)
         self.material.specular_intensity = value
         if self.node_principled_bsdf is not None:
@@ -294,6 +372,11 @@ class PrincipledBSDFWrapper(ShaderWrapper):
 
     # Will only be used as gray-scale one...
     def specular_texture_get(self):
+        """
+        The image texture linked to the "Specular IOR Level" input of the Principled BSDF node, None without the node.
+
+        :rtype: :class:`ShaderImageTextureWrapper` | None
+        """
         if self.node_principled_bsdf is None:
             return None
         return ShaderImageTextureWrapper(
@@ -309,12 +392,21 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     # Specular Tint.
 
     def specular_tint_get(self):
+        """
+        The "Specular Tint" input of the Principled BSDF node, without alpha (black without one).
+
+        :rtype: :class:`mathutils.Color`
+        """
         if self.node_principled_bsdf is None:
             return Color((0.0, 0.0, 0.0))
         return rgba_to_rgb(self.node_principled_bsdf.inputs["Specular Tint"].default_value)
 
     @_set_check
     def specular_tint_set(self, color):
+        """
+        :param color: The new color, without alpha.
+        :type color: Sequence[float]
+        """
         color = values_clamp(color, 0.0, 1.0)
         color = rgb_to_rgba(color)
         if self.node_principled_bsdf is not None:
@@ -323,6 +415,11 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     specular_tint = property(specular_tint_get, specular_tint_set)
 
     def specular_tint_texture_get(self):
+        """
+        The image texture linked to the "Specular Tint" input of the Principled BSDF node, None without the node.
+
+        :rtype: :class:`ShaderImageTextureWrapper` | None
+        """
         if self.node_principled_bsdf is None:
             return None
         return ShaderImageTextureWrapper(
@@ -337,12 +434,21 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     # Roughness (also sort of inverse of specular hardness...).
 
     def roughness_get(self):
+        """
+        The "Roughness" input of the Principled BSDF node (the material's roughness without one).
+
+        :rtype: float
+        """
         if self.node_principled_bsdf is None:
             return self.material.roughness
         return self.node_principled_bsdf.inputs["Roughness"].default_value
 
     @_set_check
     def roughness_set(self, value):
+        """
+        :param value: The new value.
+        :type value: float
+        """
         value = values_clamp(value, 0.0, 1.0)
         self.material.roughness = value
         if self.node_principled_bsdf is not None:
@@ -352,6 +458,11 @@ class PrincipledBSDFWrapper(ShaderWrapper):
 
     # Will only be used as gray-scale one...
     def roughness_texture_get(self):
+        """
+        The image texture linked to the "Roughness" input of the Principled BSDF node, None without the node.
+
+        :rtype: :class:`ShaderImageTextureWrapper` | None
+        """
         if self.node_principled_bsdf is None:
             return None
         return ShaderImageTextureWrapper(
@@ -367,12 +478,21 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     # Metallic (a.k.a reflection, mirror).
 
     def metallic_get(self):
+        """
+        The "Metallic" input of the Principled BSDF node (the material's metallic without one).
+
+        :rtype: float
+        """
         if self.node_principled_bsdf is None:
             return self.material.metallic
         return self.node_principled_bsdf.inputs["Metallic"].default_value
 
     @_set_check
     def metallic_set(self, value):
+        """
+        :param value: The new value.
+        :type value: float
+        """
         value = values_clamp(value, 0.0, 1.0)
         self.material.metallic = value
         if self.node_principled_bsdf is not None:
@@ -382,6 +502,11 @@ class PrincipledBSDFWrapper(ShaderWrapper):
 
     # Will only be used as gray-scale one...
     def metallic_texture_get(self):
+        """
+        The image texture linked to the "Metallic" input of the Principled BSDF node, None without the node.
+
+        :rtype: :class:`ShaderImageTextureWrapper` | None
+        """
         if self.node_principled_bsdf is None:
             return None
         return ShaderImageTextureWrapper(
@@ -397,12 +522,21 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     # Transparency settings.
 
     def ior_get(self):
+        """
+        The "IOR" input of the Principled BSDF node (1.0 without one).
+
+        :rtype: float
+        """
         if self.node_principled_bsdf is None:
             return 1.0
         return self.node_principled_bsdf.inputs["IOR"].default_value
 
     @_set_check
     def ior_set(self, value):
+        """
+        :param value: The new value.
+        :type value: float
+        """
         value = values_clamp(value, 0.0, 1000.0)
         if self.node_principled_bsdf is not None:
             self.node_principled_bsdf.inputs["IOR"].default_value = value
@@ -411,6 +545,11 @@ class PrincipledBSDFWrapper(ShaderWrapper):
 
     # Will only be used as gray-scale one...
     def ior_texture_get(self):
+        """
+        The image texture linked to the "IOR" input of the Principled BSDF node, None without the node.
+
+        :rtype: :class:`ShaderImageTextureWrapper` | None
+        """
         if self.node_principled_bsdf is None:
             return None
         return ShaderImageTextureWrapper(
@@ -423,12 +562,21 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     ior_texture = property(ior_texture_get)
 
     def transmission_get(self):
+        """
+        The "Transmission Weight" input of the Principled BSDF node (0.0 without one).
+
+        :rtype: float
+        """
         if self.node_principled_bsdf is None:
             return 0.0
         return self.node_principled_bsdf.inputs["Transmission Weight"].default_value
 
     @_set_check
     def transmission_set(self, value):
+        """
+        :param value: The new value.
+        :type value: float
+        """
         value = values_clamp(value, 0.0, 1.0)
         if self.node_principled_bsdf is not None:
             self.node_principled_bsdf.inputs["Transmission Weight"].default_value = value
@@ -437,6 +585,11 @@ class PrincipledBSDFWrapper(ShaderWrapper):
 
     # Will only be used as gray-scale one...
     def transmission_texture_get(self):
+        """
+        The image texture linked to the "Transmission Weight" input of the Principled BSDF node, None without the node.
+
+        :rtype: :class:`ShaderImageTextureWrapper` | None
+        """
         if self.node_principled_bsdf is None:
             return None
         return ShaderImageTextureWrapper(
@@ -449,12 +602,21 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     transmission_texture = property(transmission_texture_get)
 
     def alpha_get(self):
+        """
+        The "Alpha" input of the Principled BSDF node (1.0 without one).
+
+        :rtype: float
+        """
         if self.node_principled_bsdf is None:
             return 1.0
         return self.node_principled_bsdf.inputs["Alpha"].default_value
 
     @_set_check
     def alpha_set(self, value):
+        """
+        :param value: The new value.
+        :type value: float
+        """
         value = values_clamp(value, 0.0, 1.0)
         if self.node_principled_bsdf is not None:
             self.node_principled_bsdf.inputs["Alpha"].default_value = value
@@ -463,6 +625,11 @@ class PrincipledBSDFWrapper(ShaderWrapper):
 
     # Will only be used as gray-scale one...
     def alpha_texture_get(self):
+        """
+        The image texture linked to the "Alpha" input of the Principled BSDF node, None without the node.
+
+        :rtype: :class:`ShaderImageTextureWrapper` | None
+        """
         if self.node_principled_bsdf is None:
             return None
         return ShaderImageTextureWrapper(
@@ -479,12 +646,21 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     # Emission color.
 
     def emission_color_get(self):
+        """
+        The "Emission Color" input of the Principled BSDF node, without alpha (black without one).
+
+        :rtype: :class:`mathutils.Color`
+        """
         if self.node_principled_bsdf is None:
             return Color((0.0, 0.0, 0.0))
         return rgba_to_rgb(self.node_principled_bsdf.inputs["Emission Color"].default_value)
 
     @_set_check
     def emission_color_set(self, color):
+        """
+        :param color: The new color, without alpha.
+        :type color: Sequence[float]
+        """
         if self.node_principled_bsdf is not None:
             color = values_clamp(color, 0.0, 1000000.0)
             color = rgb_to_rgba(color)
@@ -493,6 +669,11 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     emission_color = property(emission_color_get, emission_color_set)
 
     def emission_color_texture_get(self):
+        """
+        The image texture linked to the "Emission Color" input of the Principled BSDF node, None without the node.
+
+        :rtype: :class:`ShaderImageTextureWrapper` | None
+        """
         if self.node_principled_bsdf is None:
             return None
         return ShaderImageTextureWrapper(
@@ -504,12 +685,21 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     emission_color_texture = property(emission_color_texture_get)
 
     def emission_strength_get(self):
+        """
+        The "Emission Strength" input of the Principled BSDF node (1.0 without one).
+
+        :rtype: float
+        """
         if self.node_principled_bsdf is None:
             return 1.0
         return self.node_principled_bsdf.inputs["Emission Strength"].default_value
 
     @_set_check
     def emission_strength_set(self, value):
+        """
+        :param value: The new value.
+        :type value: float
+        """
         value = values_clamp(value, 0.0, 1000000.0)
         if self.node_principled_bsdf is not None:
             self.node_principled_bsdf.inputs["Emission Strength"].default_value = value
@@ -517,6 +707,11 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     emission_strength = property(emission_strength_get, emission_strength_set)
 
     def emission_strength_texture_get(self):
+        """
+        The image texture linked to the "Emission Strength" input of the Principled BSDF node, None without the node.
+
+        :rtype: :class:`ShaderImageTextureWrapper` | None
+        """
         if self.node_principled_bsdf is None:
             return None
         return ShaderImageTextureWrapper(
@@ -532,12 +727,21 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     # Normal map.
 
     def normalmap_strength_get(self):
+        """
+        The "Strength" input of the Normal Map node (0.0 without one).
+
+        :rtype: float
+        """
         if self.node_normalmap is None:
             return 0.0
         return self.node_normalmap.inputs["Strength"].default_value
 
     @_set_check
     def normalmap_strength_set(self, value):
+        """
+        :param value: The new value.
+        :type value: float
+        """
         value = values_clamp(value, 0.0, 10.0)
         if self.node_normalmap is not None:
             self.node_normalmap.inputs["Strength"].default_value = value
@@ -545,6 +749,11 @@ class PrincipledBSDFWrapper(ShaderWrapper):
     normalmap_strength = property(normalmap_strength_get, normalmap_strength_set)
 
     def normalmap_texture_get(self):
+        """
+        The image texture linked to the "Color" input of the Normal Map node, None without the node.
+
+        :rtype: :class:`ShaderImageTextureWrapper` | None
+        """
         if self.node_normalmap is None:
             return None
         return ShaderImageTextureWrapper(
@@ -561,6 +770,56 @@ class ShaderImageTextureWrapper:
     """
     Generic 'image texture'-like wrapper, handling image node, some mapping (texture coordinates transformations),
     and texture coordinates source.
+
+    A shader wrapper has one texture wrapper for each input: creating another one for the same input returns it.
+
+    .. attribute:: owner_shader
+
+       The shader wrapper the texture belongs to.
+
+       :type: :class:`ShaderWrapper`
+
+    .. attribute:: is_readonly
+
+       Whether the wrapper only reads the material, creating no nodes.
+
+       :type: bool
+
+    .. attribute:: node_dst
+
+       The node the texture is linked to.
+
+       :type: :class:`bpy.types.Node`
+
+    .. attribute:: socket_dst
+
+       The input of that node the texture is linked to.
+
+       :type: :class:`bpy.types.NodeSocket`
+
+    .. attribute:: grid_row_diff
+
+       The row of the texture's nodes, relative to the node they are linked to.
+
+       :type: int
+
+    .. attribute:: use_alpha
+
+       Whether the image's alpha is linked rather than its color.
+
+       :type: bool
+
+    .. attribute:: colorspace_is_data
+
+       Whether an image set to the texture holds data rather than colors, ``...`` to leave it as it is.
+
+       :type: bool | EllipsisType
+
+    .. attribute:: colorspace_name
+
+       The color space of an image set to the texture, ``...`` to leave it as it is.
+
+       :type: str | EllipsisType
     """
 
     # Note: this class assumes we are using nodes, otherwise it should never be used...
@@ -595,6 +854,23 @@ class ShaderImageTextureWrapper:
             self, owner_shader: ShaderWrapper, node_dst, socket_dst, grid_row_diff=0,
             use_alpha=False, colorspace_is_data=..., colorspace_name=...,
     ):
+        """
+        :param owner_shader: The shader wrapper the texture belongs to.
+        :type owner_shader: :class:`ShaderWrapper`
+        :param node_dst: The node the texture is linked to.
+        :type node_dst: :class:`bpy.types.Node`
+        :param socket_dst: The input of that node the texture is linked to.
+        :type socket_dst: :class:`bpy.types.NodeSocket`
+        :param grid_row_diff: The row of the texture's nodes, relative to the node they are linked to.
+        :type grid_row_diff: int
+        :param use_alpha: Link the image's alpha rather than its color.
+        :type use_alpha: bool
+        :param colorspace_is_data: Whether an image set to the texture holds data rather than colors,
+           ``...`` to leave it as it is.
+        :type colorspace_is_data: bool | EllipsisType
+        :param colorspace_name: The color space of an image set to the texture, ``...`` to leave it as it is.
+        :type colorspace_name: str | EllipsisType
+        """
         self.owner_shader = owner_shader
         self.is_readonly = owner_shader.is_readonly
         self.node_dst = node_dst
@@ -624,6 +900,12 @@ class ShaderImageTextureWrapper:
                     self._node_mapping = from_node
 
     def copy_from(self, tex):
+        """
+        Copy the image, projection, texture coordinates and mapping of another texture.
+
+        :param tex: The texture to copy.
+        :type tex: :class:`ShaderImageTextureWrapper`
+        """
         # Avoid generating any node in source texture.
         is_readonly_back = tex.is_readonly
         tex.is_readonly = True
@@ -637,6 +919,12 @@ class ShaderImageTextureWrapper:
         tex.is_readonly = is_readonly_back
 
     def copy_mapping_from(self, tex):
+        """
+        Copy the mapping of another texture, removing this texture's mapping node when it has none.
+
+        :param tex: The texture to copy.
+        :type tex: :class:`ShaderImageTextureWrapper`
+        """
         # Avoid generating any node in source texture.
         is_readonly_back = tex.is_readonly
         tex.is_readonly = True
@@ -668,6 +956,11 @@ class ShaderImageTextureWrapper:
     # Image.
 
     def node_image_get(self):
+        """
+        The Image Texture node linked to the input, created when missing unless the wrapper is read-only.
+
+        :rtype: :class:`bpy.types.ShaderNodeTexImage` | None
+        """
         if self._node_image is ...:
             # Running only once, trying to find a valid image node.
             if self.socket_dst.is_linked:
@@ -697,10 +990,19 @@ class ShaderImageTextureWrapper:
     node_image = property(node_image_get)
 
     def image_get(self):
+        """
+        The image of the Image Texture node.
+
+        :rtype: :class:`bpy.types.Image` | None
+        """
         return self.node_image.image if self.node_image is not None else None
 
     @_set_check
     def image_set(self, image):
+        """
+        :param image: The new image.
+        :type image: :class:`bpy.types.Image`
+        """
         if self.colorspace_is_data is not ...:
             if image.colorspace_settings.is_data != self.colorspace_is_data and image.users >= 1:
                 image = image.copy()
@@ -721,15 +1023,29 @@ class ShaderImageTextureWrapper:
     image = property(image_get, image_set)
 
     def projection_get(self):
+        """
+        The projection of the Image Texture node (``'FLAT'`` without one).
+
+        :rtype: Literal['FLAT', 'BOX', 'SPHERE', 'TUBE']
+        """
         return self.node_image.projection if self.node_image is not None else 'FLAT'
 
     @_set_check
     def projection_set(self, projection):
+        """
+        :param projection: The new projection.
+        :type projection: Literal['FLAT', 'BOX', 'SPHERE', 'TUBE']
+        """
         self.node_image.projection = projection
 
     projection = property(projection_get, projection_set)
 
     def texcoords_get(self):
+        """
+        The output of the Texture Coordinate node the texture reads (``'UV'`` when none is linked).
+
+        :rtype: str
+        """
         if self.node_image is not None:
             socket = (self.node_mapping if self.has_mapping_node() else self.node_image).inputs["Vector"]
             if socket.is_linked:
@@ -738,6 +1054,10 @@ class ShaderImageTextureWrapper:
 
     @_set_check
     def texcoords_set(self, texcoords):
+        """
+        :param texcoords: The name of an output of the Texture Coordinate node.
+        :type texcoords: str
+        """
         # Image texture node already defaults to UVs, no extra node needed.
         # ONLY in case we do not have any texcoords mapping!!!
         if texcoords == 'UV' and not self.has_mapping_node():
@@ -751,10 +1071,19 @@ class ShaderImageTextureWrapper:
     texcoords = property(texcoords_get, texcoords_set)
 
     def extension_get(self):
+        """
+        The extension of the Image Texture node (``'REPEAT'`` without one).
+
+        :rtype: Literal['REPEAT', 'EXTEND', 'CLIP', 'MIRROR']
+        """
         return self.node_image.extension if self.node_image is not None else 'REPEAT'
 
     @_set_check
     def extension_set(self, extension):
+        """
+        :param extension: The new extension.
+        :type extension: Literal['REPEAT', 'EXTEND', 'CLIP', 'MIRROR']
+        """
         self.node_image.extension = extension
 
     extension = property(extension_get, extension_set)
@@ -763,9 +1092,19 @@ class ShaderImageTextureWrapper:
     # Mapping.
 
     def has_mapping_node(self):
+        """
+        Whether the texture has a Mapping node.
+
+        :rtype: bool
+        """
         return self._node_mapping not in {None, ...}
 
     def node_mapping_get(self):
+        """
+        The Mapping node linked to the Image Texture node, created when missing unless the wrapper is read-only.
+
+        :rtype: :class:`bpy.types.ShaderNodeMapping` | None
+        """
         if self._node_mapping is ...:
             # Running only once, trying to find a valid mapping node.
             if self.node_image is None:
@@ -802,32 +1141,59 @@ class ShaderImageTextureWrapper:
     node_mapping = property(node_mapping_get)
 
     def translation_get(self):
+        """
+        The "Location" input of the Mapping node (zero without one).
+
+        :rtype: :class:`mathutils.Vector` | :class:`bpy_prop_array`\\ [float]
+        """
         return node_input_value_get(self.node_mapping, "Location", Vector((0.0, 0.0, 0.0)))
 
     @_set_check
     def translation_set(self, translation):
+        """
+        :param translation: The new location.
+        :type translation: Sequence[float]
+        """
         node_input_value_set(self.node_mapping, "Location", translation)
 
     translation = property(translation_get, translation_set)
 
     def rotation_get(self):
+        """
+        The "Rotation" input of the Mapping node (zero without one).
+
+        :rtype: :class:`mathutils.Vector` | :class:`bpy_prop_array`\\ [float]
+        """
         if self.node_mapping is None:
             return Vector((0.0, 0.0, 0.0))
         return self.node_mapping.inputs["Rotation"].default_value
 
     @_set_check
     def rotation_set(self, rotation):
+        """
+        :param rotation: The new rotation.
+        :type rotation: Sequence[float]
+        """
         self.node_mapping.inputs["Rotation"].default_value = rotation
 
     rotation = property(rotation_get, rotation_set)
 
     def scale_get(self):
+        """
+        The "Scale" input of the Mapping node (one without one).
+
+        :rtype: :class:`mathutils.Vector` | :class:`bpy_prop_array`\\ [float]
+        """
         if self.node_mapping is None:
             return Vector((1.0, 1.0, 1.0))
         return self.node_mapping.inputs["Scale"].default_value
 
     @_set_check
     def scale_set(self, scale):
+        """
+        :param scale: The new scale.
+        :type scale: Sequence[float]
+        """
         self.node_mapping.inputs["Scale"].default_value = scale
 
     scale = property(scale_get, scale_set)
