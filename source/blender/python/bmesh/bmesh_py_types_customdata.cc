@@ -91,49 +91,49 @@ static CustomDataLayer *bpy_bmlayeritem_get(BPy_BMLayerItem *self)
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_bmlayeraccess_collection__float_doc,
-    "Generic float custom-data layer.\n"
+    "Generic float custom-data layer (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMLayerCollection`\\ [float]\n");
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_bmlayeraccess_collection__int_doc,
-    "Generic int custom-data layer.\n"
+    "Generic int custom-data layer (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMLayerCollection`\\ [int]\n");
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_bmlayeraccess_collection__bool_doc,
-    "Generic boolean custom-data layer.\n"
+    "Generic boolean custom-data layer (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMLayerCollection`\\ [bool]\n");
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_bmlayeraccess_collection__float_vector_doc,
-    "Generic 3D vector with float precision custom-data layer.\n"
+    "Generic 3D vector with float precision custom-data layer (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMLayerCollection`\\ [:class:`mathutils.Vector`]\n");
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_bmlayeraccess_collection__float_color_doc,
-    "Generic RGBA color with float precision custom-data layer.\n"
+    "Generic RGBA color with float precision custom-data layer (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMLayerCollection`\\ [:class:`mathutils.Vector`]\n");
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_bmlayeraccess_collection__color_doc,
-    "Generic RGBA color with 8-bit precision custom-data layer.\n"
+    "Generic RGBA color with 8-bit precision custom-data layer (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMLayerCollection`\\ [:class:`mathutils.Vector`]\n");
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_bmlayeraccess_collection__string_doc,
-    "Generic string custom-data layer (exposed as bytes, 255 max length).\n"
+    "Generic string custom-data layer (exposed as bytes, 255 max length) (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMLayerCollection`\\ [bytes]\n");
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_bmlayeraccess_collection__deform_doc,
-    "Vertex deform weight :class:`bmesh.types.BMDeformVert` (TODO).\n"
+    "Vertex deform weight :class:`bmesh.types.BMDeformVert` (TODO) (read-only).\n"
     "\n"
     ":type: "
     /* TYPE DOESN'T EXIST YET */
@@ -141,19 +141,19 @@ PyDoc_STRVAR(
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_bmlayeraccess_collection__shape_doc,
-    "Vertex shape-key absolute location (as a 3D Vector).\n"
+    "Vertex shape-key absolute location (as a 3D Vector) (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMLayerCollection`\\ [:class:`mathutils.Vector`]\n");
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_bmlayeraccess_collection__uv_doc,
-    "Accessor for :class:`bmesh.types.BMLoopUV` UV (as a 2D Vector).\n"
+    "Accessor for :class:`bmesh.types.BMLoopUV` UV (as a 2D Vector) (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMLayerCollection`\\ [:class:`bmesh.types.BMLoopUV`]\n");
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_bmlayeraccess_collection__skin_doc,
-    "Accessor for skin layer.\n"
+    "Accessor for skin layer (read-only).\n"
     "\n"
     ":type: :class:`bmesh.types.BMLayerCollection`\\ [:class:`bmesh.types.BMVertSkin`]\n");
 

@@ -24,7 +24,7 @@ namespace blender {
  * \{ */
 
 PyDoc_STRVAR(pygpu_device_index_doc,
-             "Device index.\n"
+             "Device index (read-only).\n"
              "\n"
              ":type: int\n");
 static PyObject *pygpu_device_index_get(BPyGPUDevice *self, void * /*closure*/)
@@ -33,7 +33,7 @@ static PyObject *pygpu_device_index_get(BPyGPUDevice *self, void * /*closure*/)
 }
 
 PyDoc_STRVAR(pygpu_device_identifier_doc,
-             "Device identifier.\n"
+             "Device identifier (read-only).\n"
              "\n"
              ":type: str\n");
 static PyObject *pygpu_device_identifier_get(BPyGPUDevice *self, void * /*closure*/)
@@ -42,7 +42,7 @@ static PyObject *pygpu_device_identifier_get(BPyGPUDevice *self, void * /*closur
 }
 
 PyDoc_STRVAR(pygpu_device_name_doc,
-             "Device name.\n"
+             "Device name (read-only).\n"
              "\n"
              ":type: str\n");
 static PyObject *pygpu_device_name_get(BPyGPUDevice *self, void * /*closure*/)

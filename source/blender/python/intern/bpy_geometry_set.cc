@@ -282,7 +282,7 @@ static int BPy_GeometrySet_set_name(BPy_GeometrySet *self, PyObject *value, void
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_geometry_set_mesh_doc,
-    "The mesh data-block in the geometry set.\n"
+    "The mesh data-block in the geometry set (read-only).\n"
     "\n"
     ":type: :class:`bpy.types.Mesh`\n");
 static PyObject *BPy_GeometrySet_get_mesh(BPy_GeometrySet *self, void * /*closure*/)
@@ -298,7 +298,7 @@ static PyObject *BPy_GeometrySet_get_mesh(BPy_GeometrySet *self, void * /*closur
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_geometry_set_mesh_base_doc,
-    "The mesh data-block in the geometry set without final subdivision.\n"
+    "The mesh data-block in the geometry set without final subdivision (read-only).\n"
     "\n"
     ":type: :class:`bpy.types.Mesh`\n");
 static PyObject *BPy_GeometrySet_get_mesh_base(BPy_GeometrySet *self, void * /*closure*/)
@@ -310,7 +310,7 @@ static PyObject *BPy_GeometrySet_get_mesh_base(BPy_GeometrySet *self, void * /*c
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_geometry_set_pointcloud_doc,
-    "The point cloud data-block in the geometry set.\n"
+    "The point cloud data-block in the geometry set (read-only).\n"
     "\n"
     ":type: :class:`bpy.types.PointCloud`\n");
 static PyObject *BPy_GeometrySet_get_pointcloud(BPy_GeometrySet *self, void * /*closure*/)
@@ -322,7 +322,7 @@ static PyObject *BPy_GeometrySet_get_pointcloud(BPy_GeometrySet *self, void * /*
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_geometry_set_curves_doc,
-    "The curves data-block in the geometry set.\n"
+    "The curves data-block in the geometry set (read-only).\n"
     "\n"
     ":type: :class:`bpy.types.Curves`\n");
 static PyObject *BPy_GeometrySet_get_curves(BPy_GeometrySet *self, void * /*closure*/)
@@ -333,7 +333,7 @@ static PyObject *BPy_GeometrySet_get_curves(BPy_GeometrySet *self, void * /*clos
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_geometry_set_volume_doc,
-    "The volume data-block in the geometry set.\n"
+    "The volume data-block in the geometry set (read-only).\n"
     "\n"
     ":type: :class:`bpy.types.Volume`\n");
 static PyObject *BPy_GeometrySet_get_volume(BPy_GeometrySet *self, void * /*closure*/)
@@ -344,7 +344,7 @@ static PyObject *BPy_GeometrySet_get_volume(BPy_GeometrySet *self, void * /*clos
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_geometry_set_grease_pencil_doc,
-    "The Grease Pencil data-block in the geometry set.\n"
+    "The Grease Pencil data-block in the geometry set (read-only).\n"
     "\n"
     ":type: :class:`bpy.types.GreasePencil`\n");
 static PyObject *BPy_GeometrySet_get_grease_pencil(BPy_GeometrySet *self, void * /*closure*/)

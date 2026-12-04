@@ -360,7 +360,7 @@ static PyObject *bpy_bmelemseq_elem_get(BPy_BMElem *self, void *itype)
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_bm_is_valid_doc,
-    "True when this element is valid (hasn't been freed or removed).\n"
+    "True when this element is valid (hasn't been freed or removed) (read-only).\n"
     "\n"
     ":type: bool\n");
 static PyObject *bpy_bm_is_valid_get(BPy_BMGeneric *self, void * /*closure*/)
@@ -371,7 +371,7 @@ static PyObject *bpy_bm_is_valid_get(BPy_BMGeneric *self, void * /*closure*/)
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_bmesh_is_wrapped_doc,
-    "True when this mesh is owned by blender (typically the editmode BMesh).\n"
+    "True when this mesh is owned by blender (typically the editmode BMesh) (read-only).\n"
     "\n"
     ":type: bool\n");
 static PyObject *bpy_bmesh_is_wrapped_get(BPy_BMesh *self, void * /*closure*/)

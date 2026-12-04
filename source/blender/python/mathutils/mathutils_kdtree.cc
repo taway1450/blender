@@ -580,7 +580,7 @@ static PyObject *py_kdtree_find_range(PyKDTree *self, PyObject *args, PyObject *
 PyDoc_STRVAR(
     /* Wrap. */
     py_kdtree_dimensions_doc,
-    "KDTree dimensions.\n"
+    "KDTree dimensions (read-only).\n"
     "\n"
     ":type: int\n");
 static PyObject *py_kdtree_dimensions_get(PyKDTree *self, void * /*closure*/)

@@ -184,7 +184,7 @@ static void BPy_InlineShaderNodes_dealloc(BPy_InlineShaderNodes *self)
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_inline_shader_nodes_node_tree_doc,
-    "The inlined node tree.\n"
+    "The inlined node tree (read-only).\n"
     "\n"
     ":type: :class:`bpy.types.NodeTree`\n");
 static PyObject *BPy_InlineShaderNodes_get_node_tree(BPy_InlineShaderNodes *self,

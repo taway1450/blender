@@ -617,7 +617,7 @@ PyDoc_STRVAR(
     /* Wrap. */
     bpy_file_path_meta_is_expanded_doc,
     "True when the path was expanded from a UDIM tile or sequence frame. These paths can not be "
-    "edited.\n"
+    "edited (read-only).\n"
     "\n"
     ":type: bool\n");
 static PyObject *bpy_file_path_meta_get_is_expanded(BPy_FilePathMeta *self, void * /*closure*/)
@@ -629,7 +629,7 @@ PyDoc_STRVAR(
     /* Wrap. */
     bpy_file_path_meta_is_cache_doc,
     "True when the path is a cache file, like the image texture cache. These paths can not be "
-    "edited.\n"
+    "edited (read-only).\n"
     "\n"
     ":type: bool\n");
 static PyObject *bpy_file_path_meta_get_is_cache(BPy_FilePathMeta *self, void * /*closure*/)
@@ -640,7 +640,7 @@ static PyObject *bpy_file_path_meta_get_is_cache(BPy_FilePathMeta *self, void * 
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_file_path_meta_is_readonly_doc,
-    "True when the path is read-only and can not be edited.\n"
+    "True when the path is read-only and can not be edited (read-only).\n"
     "\n"
     ":type: bool\n");
 static PyObject *bpy_file_path_meta_get_is_readonly(BPy_FilePathMeta *self, void * /*closure*/)

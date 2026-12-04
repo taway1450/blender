@@ -342,7 +342,7 @@ static PyObject *pygpu_offscreen__tp_new(PyTypeObject * /*self*/, PyObject *args
 PyDoc_STRVAR(
     /* Wrap. */
     pygpu_offscreen_width_doc,
-    "Width of the texture.\n"
+    "Width of the texture (read-only).\n"
     "\n"
     ":type: int\n");
 static PyObject *pygpu_offscreen_width_get(BPyGPUOffScreen *self, void * /*type*/)
@@ -354,7 +354,7 @@ static PyObject *pygpu_offscreen_width_get(BPyGPUOffScreen *self, void * /*type*
 PyDoc_STRVAR(
     /* Wrap. */
     pygpu_offscreen_height_doc,
-    "Height of the texture.\n"
+    "Height of the texture (read-only).\n"
     "\n"
     ":type: int\n");
 static PyObject *pygpu_offscreen_height_get(BPyGPUOffScreen *self, void * /*type*/)
@@ -366,7 +366,7 @@ static PyObject *pygpu_offscreen_height_get(BPyGPUOffScreen *self, void * /*type
 PyDoc_STRVAR(
     /* Wrap. */
     pygpu_offscreen_texture_color_doc,
-    "The color texture attached.\n"
+    "The color texture attached (read-only).\n"
     "\n"
     ":type: :class:`gpu.types.GPUTexture`\n");
 static PyObject *pygpu_offscreen_texture_color_get(BPyGPUOffScreen *self, void * /*type*/)

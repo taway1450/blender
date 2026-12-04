@@ -478,7 +478,7 @@ static PyObject *pygpu_texture__tp_new(PyTypeObject * /*self*/, PyObject *args, 
 PyDoc_STRVAR(
     /* Wrap. */
     pygpu_texture_width_doc,
-    "Width of the texture.\n"
+    "Width of the texture (read-only).\n"
     "\n"
     ":type: int\n");
 static PyObject *pygpu_texture_width_get(BPyGPUTexture *self, void * /*type*/)
@@ -490,7 +490,7 @@ static PyObject *pygpu_texture_width_get(BPyGPUTexture *self, void * /*type*/)
 PyDoc_STRVAR(
     /* Wrap. */
     pygpu_texture_height_doc,
-    "Height of the texture.\n"
+    "Height of the texture (read-only).\n"
     "\n"
     ":type: int\n");
 static PyObject *pygpu_texture_height_get(BPyGPUTexture *self, void * /*type*/)
@@ -502,7 +502,7 @@ static PyObject *pygpu_texture_height_get(BPyGPUTexture *self, void * /*type*/)
 PyDoc_STRVAR(
     /* Wrap. */
     pygpu_texture_format_doc,
-    "Format of the texture.\n"
+    "Format of the texture (read-only).\n"
     "\n"
     ":type: str\n");
 static PyObject *pygpu_texture_format_get(BPyGPUTexture *self, void * /*type*/)

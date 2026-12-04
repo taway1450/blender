@@ -2778,7 +2778,7 @@ static int Vector_length_set(VectorObject *self, PyObject *value)
 PyDoc_STRVAR(
     /* Wrap. */
     Vector_length_squared_doc,
-    "Vector length squared (v.dot(v)).\n"
+    "Vector length squared (v.dot(v)) (read-only).\n"
     "\n"
     ":type: float\n");
 static PyObject *Vector_length_squared_get(VectorObject *self, void * /*closure*/)

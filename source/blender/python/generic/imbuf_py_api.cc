@@ -569,7 +569,7 @@ static PyMethodDef Py_ImBuf_methods[] = {
 PyDoc_STRVAR(
     /* Wrap. */
     py_imbuf_size_doc,
-    "Size of the image in pixels.\n"
+    "Size of the image in pixels (read-only).\n"
     "\n"
     ":type: tuple[int, int]\n");
 static PyObject *py_imbuf_size_get(Py_ImBuf *self, void * /*closure*/)
@@ -650,7 +650,7 @@ static int py_imbuf_filepath_set(Py_ImBuf *self, PyObject *value, void * /*closu
 PyDoc_STRVAR(
     /* Wrap. */
     py_imbuf_planes_doc,
-    "Number of bits per pixel for the byte buffer.\n"
+    "Number of bits per pixel for the byte buffer (read-only).\n"
     "Used when reading and writing image files.\n"
     "\n"
     "- 8: Gray-scale.\n"
@@ -674,7 +674,7 @@ static PyObject *py_imbuf_planes_get(Py_ImBuf *self, void * /*closure*/)
 PyDoc_STRVAR(
     /* Wrap. */
     py_imbuf_channels_doc,
-    "Number of color channels.\n"
+    "Number of color channels (read-only).\n"
     "\n"
     ":type: int\n");
 static PyObject *py_imbuf_channels_get(Py_ImBuf *self, void * /*closure*/)
@@ -760,7 +760,7 @@ static int py_imbuf_file_type_set(Py_ImBuf *self, PyObject *value, void * /*clos
 PyDoc_STRVAR(
     /* Wrap. */
     py_imbuf_buffer_type_doc,
-    "Type of the image's pixel buffer (``'BYTE'`` or ``'FLOAT'``).\n"
+    "Type of the image's pixel buffer (``'BYTE'`` or ``'FLOAT'``) (read-only).\n"
     "\n"
     ":type: str\n");
 static PyObject *py_imbuf_buffer_type_get(Py_ImBuf *self, void * /*closure*/)
@@ -1119,7 +1119,7 @@ PyTypeObject Py_ImBufBuffer_Type = {
 PyDoc_STRVAR(
     /* Wrap. */
     py_imbuf_file_type_id_doc,
-    "The identifier for this image file type (e.g. ``\"PNG\"``, ``\"JPEG\"``).\n"
+    "The identifier for this image file type (e.g. ``\"PNG\"``, ``\"JPEG\"``) (read-only).\n"
     "\n"
     ":type: str\n");
 static PyObject *py_imbuf_file_type_id_get(Py_ImBufFileType *self, void * /*closure*/)
@@ -1131,7 +1131,8 @@ static PyObject *py_imbuf_file_type_id_get(Py_ImBufFileType *self, void * /*clos
 PyDoc_STRVAR(
     /* Wrap. */
     py_imbuf_file_type_file_extensions_doc,
-    "The file extensions associated with this image file type (e.g. ``(\".jpg\", \".jpeg\")``).\n"
+    "The file extensions associated with this image file type "
+    "(e.g. ``(\".jpg\", \".jpeg\")``) (read-only).\n"
     "\n"
     ":type: tuple[str, ...]\n");
 static PyObject *py_imbuf_file_type_file_extensions_get(Py_ImBufFileType *self, void * /*closure*/)
@@ -1168,28 +1169,28 @@ static PyObject *py_imbuf_file_type_capability_write_get(Py_ImBufFileType *self,
 PyDoc_STRVAR(
     /* Wrap. */
     py_imbuf_file_type_has_read_file_doc,
-    "True when images of this file type can be read from a file.\n"
+    "True when images of this file type can be read from a file (read-only).\n"
     "\n"
     ":type: bool\n");
 
 PyDoc_STRVAR(
     /* Wrap. */
     py_imbuf_file_type_has_write_file_doc,
-    "True when images of this file type can be written to a file.\n"
+    "True when images of this file type can be written to a file (read-only).\n"
     "\n"
     ":type: bool\n");
 
 PyDoc_STRVAR(
     /* Wrap. */
     py_imbuf_file_type_has_read_memory_doc,
-    "True when images of this file type can be read from memory.\n"
+    "True when images of this file type can be read from memory (read-only).\n"
     "\n"
     ":type: bool\n");
 
 PyDoc_STRVAR(
     /* Wrap. */
     py_imbuf_file_type_has_write_memory_doc,
-    "True when images of this file type can be written to memory.\n"
+    "True when images of this file type can be written to memory (read-only).\n"
     "\n"
     ":type: bool\n");
 

@@ -2274,7 +2274,8 @@ PyDoc_STRVAR(
     BPy_IDArray_get_typecode_doc,
     "The type of the data in the array "
     "{'f': float (32-bit), 'd': double (64-bit), 'i': int, 'b': bool}. "
-    "Both 'f' and 'd' use Python's :class:`float` type but differ in storage precision.\n"
+    "Both 'f' and 'd' use Python's :class:`float` type but differ in storage precision "
+    "(read-only).\n"
     "\n"
     ":type: Literal['f', 'd', 'i', 'b']\n");
 static PyObject *BPy_IDArray_get_typecode(BPy_IDArray *self, void * /*closure*/)

@@ -374,7 +374,7 @@ static PyMethodDef pygpu_interface_info__tp_methods[] = {
 PyDoc_STRVAR(
     /* Wrap. */
     pygpu_interface_info_name_doc,
-    "Name of the interface block.\n"
+    "Name of the interface block (read-only).\n"
     "\n"
     ":type: str\n");
 static PyObject *pygpu_interface_info_name_get(BPyGPUStageInterfaceInfo *self, void * /*closure*/)
